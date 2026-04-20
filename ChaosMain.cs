@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Linq;
 using System.Runtime.CompilerServices;
 
+using ChaosIV.ObsWidget;
 using ChaosIV.Twitch;
 
 using GTA;
@@ -19,6 +20,7 @@ namespace ChaosIV
 
 		private TwitchChatClient _chatClient;
 		private VoteManager _voteManager;
+		private ObsWidgetServer _obsWidget;
 		private Timer _twitchPollCooldown;
 		private bool _isTwitchPollCd = false;
 		private int _twitchPollTime;
@@ -81,6 +83,13 @@ namespace ChaosIV
 				_chatClient.Connect();
 
 				_voteManager = new VoteManager();
+
+				var obsWidgetPort = Settings.GetValueInteger("obsWidgetPort", 8080);
+				if (obsWidgetPort > 0) {
+					_obsWidget = new ObsWidgetServer(obsWidgetPort);
+					_obsWidget.Start();
+					_voteManager.OnPollUpdate += OnPollUpdate;
+				}
 
 				_twitchPollCooldown.Start();
 				_isTwitchPollCd = true;
@@ -234,6 +243,12 @@ namespace ChaosIV
 			_voteManager.ProcessVote(username, message);
 		}
 
+		private void OnPollUpdate() {
+			if (_obsWidget != null) {
+				_obsWidget.PushUpdate(_voteManager.CurrentOptions, _voteManager.CurrentVoteCounts, false, -1);
+			}
+		}
+
 		public void OnAfterPollCooldown(object s, EventArgs e) {
 			_twitchPollCooldown.Stop();
 			_isTwitchPollCd = false;
@@ -252,6 +267,11 @@ namespace ChaosIV
 		private void OnPollTimerExpired(object s, EventArgs e) {
 			ChaosState.EffectTimer.Stop();
 			int winnerIndex = _voteManager.EndPoll();
+
+			// Push final result to OBS widget
+			if (_obsWidget != null) {
+				_obsWidget.PushUpdate(_voteManager.CurrentOptions, _voteManager.CurrentVoteCounts, true, winnerIndex);
+			}
 
 			if (winnerIndex >= 0) {
 				var winnerName = _voteManager.GetOptionName(winnerIndex);

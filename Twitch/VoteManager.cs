@@ -79,7 +79,11 @@ namespace ChaosIV.Twitch
 			return _options[index];
 		}
 
-		public int[] CurrentVoteCounts {
+		public string[] CurrentOptions {
+				get { return _options; }
+			}
+
+			public int[] CurrentVoteCounts {
 			get {
 				if (_options == null) {
 					return new int[0];
