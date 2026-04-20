@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace ChaosIV.Twitch
+{
+	public class VoteManager
+	{
+		private string[] _options;
+		private Dictionary<string, int> _votes = new Dictionary<string, int>();
+
+		public Action OnPollUpdate;
+
+		public void StartPoll(string[] effectNames) {
+			_options = effectNames;
+			_votes.Clear();
+		}
+
+		public void ProcessVote(string username, string message) {
+			if (_options == null || _options.Length == 0) {
+				return;
+			}
+
+			string trimmed = message.Trim();
+			int index = -1;
+
+			// Try number: "1" = first option, "2" = second, etc.
+			if (int.TryParse(trimmed, out int num)) {
+				if (num >= 1 && num <= _options.Length) {
+					index = num - 1;
+				}
+			}
+
+			// Try exact effect name match (case-insensitive)
+			if (index < 0) {
+				for (int i = 0; i < _options.Length; i++) {
+					if (string.Equals(_options[i], trimmed, StringComparison.OrdinalIgnoreCase)) {
+						index = i;
+						break;
+					}
+				}
+			}
+
+			if (index >= 0) {
+				_votes[username] = index;
+				OnPollUpdate?.Invoke();
+			}
+		}
+
+		public int EndPoll() {
+			if (_votes.Count == 0) {
+				return -1;
+			}
+
+			// Count votes per option
+			int[] counts = CurrentVoteCounts;
+			int maxVotes = counts.Max();
+
+			// Find all options with max votes (tie-break)
+			var tied = new List<int>();
+			for (int i = 0; i < counts.Length; i++) {
+				if (counts[i] == maxVotes) {
+					tied.Add(i);
+				}
+			}
+
+			if (tied.Count == 1) {
+				return tied[0];
+			}
+
+			// Random tie-break
+			return tied[EffectData.R.Next(tied.Count)];
+		}
+
+		public string GetOptionName(int index) {
+			if (_options == null || index < 0 || index >= _options.Length) {
+				return null;
+			}
+			return _options[index];
+		}
+
+		public int[] CurrentVoteCounts {
+			get {
+				if (_options == null) {
+					return new int[0];
+				}
+
+				int[] counts = new int[_options.Length];
+				foreach (var vote in _votes) {
+					if (vote.Value >= 0 && vote.Value < counts.Length) {
+						counts[vote.Value]++;
+					}
+				}
+				return counts;
+			}
+		}
+	}
+}

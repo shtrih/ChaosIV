@@ -1,11 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 
-using ChaosIV.WS.Messages;
+using ChaosIV.Twitch;
 
 using GTA;
 using GTA.Native;
@@ -18,7 +17,8 @@ namespace ChaosIV
 		List<Effect> AllEffects = new List<Effect>();
 		List<Effect> RecentEffects = new List<Effect>(3);
 
-		private PollProxy _twitchPollProxy;
+		private TwitchChatClient _chatClient;
+		private VoteManager _voteManager;
 		private Timer _twitchPollCooldown;
 		private bool _isTwitchPollCd = false;
 		private int _twitchPollTime;
@@ -59,32 +59,31 @@ namespace ChaosIV
 
 			EffectInterval = Settings.GetValueInteger("effectInterval", 30) * 1000;
 
-			var ffzTwitchPollsEnabled = Settings.GetValueBool("ffzTwitchPolls", false);
-			if (ffzTwitchPollsEnabled) {
-				_twitchPollTime = Settings.GetValueInteger("ffzPollTime", 60);
-				var pollCooldown = Settings.GetValueInteger("ffzPollCooldown", 60);
-				_twitchApplyRandomEffectOnCooldown = Settings.GetValueBool("ffzApplyRandomEffectOnCooldown", true);
+			var twitchPollsEnabled = Settings.GetValueBool("twitchPolls", false);
+			if (twitchPollsEnabled) {
+				_twitchPollTime = Settings.GetValueInteger("pollTime", 60);
+				var pollCooldown = Settings.GetValueInteger("pollCooldown", 60);
+				_twitchApplyRandomEffectOnCooldown = Settings.GetValueBool("applyRandomEffectOnCooldown", true);
 
 				Game.Console.Print($"Starting Twitch polls with interval {_twitchPollTime}");
 
 				ChaosState.EffectTimer = new Timer();
 				ChaosState.EffectTimer.Interval = _twitchPollTime * 1000;
+				ChaosState.EffectTimer.Tick += new EventHandler(OnPollTimerExpired);
 
 				_twitchPollCooldown = new Timer();
 				_twitchPollCooldown.Interval = pollCooldown * 1000;
 				_twitchPollCooldown.Tick += new EventHandler(OnAfterPollCooldown);
 
-				var port = Settings.GetValueInteger("ffzPort", 8088);
-				var ffzPassphrase = Settings.GetValueString("ffzPassphrase");
+				var channel = Settings.GetValueString("twitchChannel");
+				_chatClient = new TwitchChatClient(channel);
+				_chatClient.OnChatMessage += OnChatMessage;
+				_chatClient.Connect();
 
-				var scriptPath = Path.GetDirectoryName(Filename);
-				_twitchPollProxy = new PollProxy(port, ffzPassphrase, scriptPath);
-				_twitchPollProxy.OnConnect += PollOnConnect;
-				_twitchPollProxy.OnDisconnect += PollOnDisconnect;
-				_twitchPollProxy.OnError += PollOnError;
-				_twitchPollProxy.OnCreate += PollOnCreate;
-				_twitchPollProxy.OnEnd += PollOnEnd;
-				_twitchPollProxy.OnAuth += PollClientAuth;
+				_voteManager = new VoteManager();
+
+				_twitchPollCooldown.Start();
+				_isTwitchPollCd = true;
 			}
 			else {
 				Game.Console.Print($"Starting random effects with interval {EffectInterval}");
@@ -129,7 +128,7 @@ namespace ChaosIV
 				e.Graphics.DrawRectangle(new RectangleF(0f, 0f, (float)((double)ChaosState.EffectTimer.ElapsedTime / ChaosState.EffectTimer.Interval), 0.02f), ChaosState.BarColor);
 			}
 
-			// Draw Recent AllEffects
+			// Draw Recent Effects
 			if (RecentEffects.Count >= 1) {
 				if (RecentEffects[0].Timer != null) DrawRecentEffectBar(e, 0);
 				e.Graphics.DrawText(RecentEffects[0].Name, new RectangleF(0f, 0.04f, 1f, 0.02f), TextAlignment.Center, ChaosState.SmallFont);
@@ -152,6 +151,8 @@ namespace ChaosIV
 		}
 
 		public void ChaosLoop(object s, EventArgs e) {
+			_chatClient?.ProcessPendingMessages();
+
 			Function.Call("SET_MAX_WANTED_LEVEL", 6);
 
 			for (int i = RecentEffects.Count - 1; i >= 0; i--) {
@@ -229,61 +230,42 @@ namespace ChaosIV
 			}
 		}
 
-		private void PollOnConnect() {
-			_twitchPollProxy.SendAuth();
-		}
-
-		private void PollOnDisconnect() {
-			ChaosState.EffectTimer.Stop();
-			_twitchPollCooldown.Stop();
-		}
-
-		private void PollOnError(Error error) {
-			// Somtetimes this error occurs. Waiting poll cooldown and trying again.
-			if (error.id == "cannot_poll" && error.err == "Unable to create poll.") {
-				_twitchPollCooldown.Start();
-				_isTwitchPollCd = true;
-			}
-		}
-
-		private void PollClientAuth() {
-			Game.Console.Print("FFZ Auth Success.");
-			_twitchPollCooldown.Start();
-			_isTwitchPollCd = true;
-		}
-
-		private void PollOnCreate() {
-			ChaosState.EffectTimer.Start();
+		private void OnChatMessage(string username, string message) {
+			_voteManager.ProcessVote(username, message);
 		}
 
 		public void OnAfterPollCooldown(object s, EventArgs e) {
 			_twitchPollCooldown.Stop();
 			_isTwitchPollCd = false;
 
-			// deploy random effect on new poll and start effect cooldown
 			if (_twitchApplyRandomEffectOnCooldown) {
 				DeployRandomEffect(null, null);
 			}
-			ChaosState.EffectTimer.Stop();
 
-			_twitchPollProxy.CreatePoll(GetRandomEffectNames(), in _twitchPollTime);
+			var options = GetRandomEffectNames();
+			_voteManager.StartPoll(options);
+			ChaosState.EffectTimer.Start();
+
+			Game.Console.Print("Poll started: " + string.Join(", ", options));
 		}
 
-		private void PollOnEnd(PollResult pollResult) {
-			int maxVote = pollResult.poll.choices.Max((ChoiceResult i) => { return i.votes; });
-			var maxChoices = pollResult.poll.choices.Where((ChoiceResult i) => { return i.votes == maxVote; });
-			ChoiceResult winner = (maxChoices.Count() > 0)
-				? maxChoices.ToArray()[ EffectData.R.Next(maxChoices.Count()) ]
-				: maxChoices.First()
-			;
+		private void OnPollTimerExpired(object s, EventArgs e) {
+			ChaosState.EffectTimer.Stop();
+			int winnerIndex = _voteManager.EndPoll();
 
-			Effect next = AllEffects.Find(x => x.Name == winner.text);
-
-			DeployEffect(next);
+			if (winnerIndex >= 0) {
+				var winnerName = _voteManager.GetOptionName(winnerIndex);
+				Effect next = AllEffects.Find(x => x.Name == winnerName);
+				DeployEffect(next);
+				Game.Console.Print("Poll winner: " + winnerName);
+			}
+			else {
+				DeployRandomEffect(null, null);
+				Game.Console.Print("No votes, deploying random effect");
+			}
 
 			_twitchPollCooldown.Start();
 			_isTwitchPollCd = true;
-			ChaosState.EffectTimer.Stop();
 		}
 
 		protected string[] GetRandomEffectNames() {
