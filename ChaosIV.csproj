@@ -8,6 +8,7 @@
     <Description>Chaos mod for GTA IV [prerelease build]</Description>
     <Platforms>AnyCPU;x86</Platforms>
     <Version>2.2.1</Version>
+    <RunPostBuildEvent>OnOutputUpdated</RunPostBuildEvent>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
@@ -23,7 +24,7 @@
 
   <ItemGroup>
     <Reference Include="ScriptHookDotNet">
-      <HintPath>..\bin\ScriptHookDotNet.dll</HintPath>
+      <HintPath>..\scripthookdotnet_v1.7.1.7b\scripts\for Developers\bin\ScriptHookDotNet.dll</HintPath>
     </Reference>
   </ItemGroup>
 
@@ -33,7 +34,7 @@
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">
 <!--    <Exec Command="copy &quot;$(TargetPath)&quot; &quot;$(TargetPath)\..\..\..\..\..\..\ChaosIV.net.dll&quot;&#xD;&#xA;cd &quot;$(ProjectDir)\..\..\..\&quot;&#xD;&#xA;LaunchGTAIV.exe -availablevidmem 20.0" />-->
-    <Exec Command="copy &quot;$(TargetPath)&quot; &quot;$(TargetPath)\..\..\..\..\..\..\..\ChaosIV.net.dll&quot;" />
+	  <!-- <Exec Command="copy &quot;$(TargetPath)&quot; &quot;$(TargetPath)\..\..\..\..\..\..\..\ChaosIV.net.dll&quot;" />-->
   </Target>
 
 </Project>
