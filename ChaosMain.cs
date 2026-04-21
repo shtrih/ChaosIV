@@ -24,6 +24,7 @@ namespace ChaosIV
 		private Timer _twitchPollCooldown;
 		private bool _isTwitchPollCd = false;
 		private int _twitchPollTime;
+		private int _pollOptionCount;
 		private bool _twitchApplyRandomEffectOnCooldown;
 
 		public ChaosMain() {
@@ -64,6 +65,7 @@ namespace ChaosIV
 			var twitchPollsEnabled = Settings.GetValueBool("twitchPolls", false);
 			if (twitchPollsEnabled) {
 				_twitchPollTime = Settings.GetValueInteger("pollTime", 60);
+				_pollOptionCount = Settings.GetValueInteger("pollOptionCount", 3);
 				var pollCooldown = Settings.GetValueInteger("pollCooldown", 60);
 				_twitchApplyRandomEffectOnCooldown = Settings.GetValueBool("applyRandomEffectOnCooldown", true);
 
@@ -296,8 +298,8 @@ namespace ChaosIV
 		}
 
 		protected string[] GetRandomEffectNames() {
-			var result = new string[EffectData.R.Next(2, 6)];
-			var randIdxs = new int[6];
+			var result = new string[_pollOptionCount];
+			var randIdxs = new int[_pollOptionCount];
 			int rand;
 
 			for (var i = 0; i < result.Count(); i++) {
