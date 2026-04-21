@@ -248,7 +248,7 @@ namespace ChaosIV
 
 		private void OnPollUpdate() {
 			if (_obsWidget != null) {
-				_obsWidget.PushUpdate(_voteManager.CurrentOptions, _voteManager.CurrentVoteCounts, false, -1);
+				_obsWidget.PushUpdate(_voteManager.CurrentOptions, _voteManager.CurrentVoteCounts, false, -1, _voteManager.DisplayOffset);
 			}
 		}
 
@@ -265,7 +265,7 @@ namespace ChaosIV
 
 			// Push initial poll state to OBS widget
 			if (_obsWidget != null) {
-				_obsWidget.PushUpdate(options, _voteManager.CurrentVoteCounts, false, -1);
+				_obsWidget.PushUpdate(options, _voteManager.CurrentVoteCounts, false, -1, _voteManager.DisplayOffset);
 			}
 
 			ChaosState.EffectTimer.Start();
@@ -279,7 +279,7 @@ namespace ChaosIV
 
 			// Push final result to OBS widget
 			if (_obsWidget != null) {
-				_obsWidget.PushUpdate(_voteManager.CurrentOptions, _voteManager.CurrentVoteCounts, true, winnerIndex);
+				_obsWidget.PushUpdate(_voteManager.CurrentOptions, _voteManager.CurrentVoteCounts, true, winnerIndex, _voteManager.DisplayOffset);
 			}
 
 			if (winnerIndex >= 0) {

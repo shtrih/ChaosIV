@@ -59,7 +59,7 @@ es.onmessage = function(e) {
 		var pct = data.totalVotes > 0 ? Math.round(data.votes[i] / data.totalVotes * 100) : 0;
 		var isWinner = data.ended && data.winnerIndex === i;
 		html += '<div class=""option' + (isWinner ? ' winner' : '') + '"">';
-		html += '<div class=""option-name"">' + (i+1) + '. ' + data.options[i] + '</div>';
+		html += '<div class=""option-name"">' + (i+1+data.displayOffset) + '. ' + data.options[i] + '</div>';
 		html += '<div class=""bar-bg""><div class=""bar-fill"" style=""width:' + pct + '%""></div></div>';
 		html += '<div class=""votes"">' + data.votes[i] + ' votes</div>';
 		html += '</div>';
@@ -186,7 +186,7 @@ es.onerror = function() {
 			}
 		}
 
-		public void PushUpdate(string[] options, int[] votes, bool ended, int winnerIndex) {
+		public void PushUpdate(string[] options, int[] votes, bool ended, int winnerIndex, int displayOffset) {
 			int total = 0;
 			if (votes != null) {
 				foreach (int v in votes) total += v;
@@ -197,7 +197,8 @@ es.onerror = function() {
 				{ "votes", votes },
 				{ "totalVotes", total },
 				{ "ended", ended },
-				{ "winnerIndex", winnerIndex }
+				{ "winnerIndex", winnerIndex },
+				{ "displayOffset", displayOffset }
 			};
 
 			string json = JsonConvert.SerializeObject(payload);

@@ -9,6 +9,7 @@ namespace ChaosIV.Twitch
 		private string[] _options;
 		private Dictionary<string, int> _votes = new Dictionary<string, int>();
 		private bool _pollActive;
+		private int _displayOffset;
 
 		public Action OnPollUpdate;
 
@@ -16,6 +17,14 @@ namespace ChaosIV.Twitch
 			_options = effectNames;
 			_votes.Clear();
 			_pollActive = true;
+
+			// Alternate offset: 0 for even rounds, N for odd rounds
+			if (_displayOffset == 0 && effectNames.Length > 0) {
+				_displayOffset = effectNames.Length;
+			}
+			else {
+				_displayOffset = 0;
+			}
 		}
 
 		public void ProcessVote(string username, string message) {
@@ -26,10 +35,11 @@ namespace ChaosIV.Twitch
 			string trimmed = message.Trim();
 			int index = -1;
 
-			// Try number: "1" = first option, "2" = second, etc.
+			// Try number: "1"-"N" or "N+1"-"2N" depending on round offset
 			if (int.TryParse(trimmed, out int num)) {
-				if (num >= 1 && num <= _options.Length) {
-					index = num - 1;
+				int mapped = num - 1 - _displayOffset;
+				if (mapped >= 0 && mapped < _options.Length) {
+					index = mapped;
 				}
 			}
 
@@ -85,6 +95,10 @@ namespace ChaosIV.Twitch
 
 		public string[] CurrentOptions {
 			get { return _options; }
+		}
+
+		public int DisplayOffset {
+			get { return _displayOffset; }
 		}
 
 		public int[] CurrentVoteCounts {
