@@ -259,6 +259,12 @@ namespace ChaosIV
 
 			var options = GetRandomEffectNames();
 			_voteManager.StartPoll(options);
+
+			// Push initial poll state to OBS widget
+			if (_obsWidget != null) {
+				_obsWidget.PushUpdate(options, _voteManager.CurrentVoteCounts, false, -1);
+			}
+
 			ChaosState.EffectTimer.Start();
 
 			Game.Console.Print("Poll started: " + string.Join(", ", options));
