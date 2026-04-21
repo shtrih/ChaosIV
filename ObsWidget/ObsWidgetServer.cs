@@ -85,7 +85,7 @@ es.onmessage = function(e) {
 		private void _ListenerLoop() {
 			try {
 				_listener = new HttpListener();
-				_listener.Prefixes.Add("http://+:" + _port + "/");
+				_listener.Prefixes.Add("http://localhost:" + _port + "/");
 				_listener.Start();
 				Game.Console.Print("OBS Widget: Listening on port " + _port);
 			}

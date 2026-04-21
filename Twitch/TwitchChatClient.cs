@@ -42,7 +42,7 @@ namespace ChaosIV.Twitch
 			while (_running) {
 				try {
 					_tcpClient = new TcpClient("irc.chat.twitch.tv", 6667) {
-						ReceiveTimeout = 5000
+						ReceiveTimeout = 10000
 					};
 					_reader = new StreamReader(_tcpClient.GetStream());
 					_writer = new StreamWriter(_tcpClient.GetStream()) { AutoFlush = true };
@@ -71,7 +71,12 @@ namespace ChaosIV.Twitch
 				try {
 					line = _reader.ReadLine();
 				}
-				catch (IOException) {
+				catch (IOException ex) {
+					// ReceiveTimeout expiring is normal — no chat messages in 10s
+					// Inner SocketException with TimedOut indicates a read timeout, not a disconnect
+					if (ex.InnerException is SocketException sockEx && sockEx.SocketErrorCode == SocketError.TimedOut) {
+						continue;
+					}
 					break;
 				}
 				catch (SocketException) {
