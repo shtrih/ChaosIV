@@ -66,6 +66,10 @@ es.onmessage = function(e) {
 	}
 	optionsEl.innerHTML = html;
 };
+es.onerror = function() {
+	optionsEl.innerHTML = '';
+	titleEl.classList.add('hidden');
+};
 </script>
 </body>
 </html>";
@@ -144,9 +148,26 @@ es.onmessage = function(e) {
 			try {
 				writer.Write(": connected\n\n");
 
-				// Block until client disconnects or server stops
+				int lastHeartbeat = ChaosState.Heartbeat;
+				int staleCount = 0;
+
 				while (_running) {
 					Thread.Sleep(2000);
+
+					// Detect script stop: ChaosLoop heartbeat stops incrementing
+					int currentHeartbeat = ChaosState.Heartbeat;
+					if (currentHeartbeat == lastHeartbeat) {
+						staleCount++;
+						if (staleCount >= 5) {
+							// No game ticks for ~10s — scripts are stopped
+							break;
+						}
+					}
+					else {
+						lastHeartbeat = currentHeartbeat;
+						staleCount = 0;
+					}
+
 					// Send keepalive comment
 					try {
 						writer.Write(": keepalive\n\n");

@@ -8,16 +8,18 @@ namespace ChaosIV.Twitch
 	{
 		private string[] _options;
 		private Dictionary<string, int> _votes = new Dictionary<string, int>();
+		private bool _pollActive;
 
 		public Action OnPollUpdate;
 
 		public void StartPoll(string[] effectNames) {
 			_options = effectNames;
 			_votes.Clear();
+			_pollActive = true;
 		}
 
 		public void ProcessVote(string username, string message) {
-			if (_options == null || _options.Length == 0) {
+			if (!_pollActive || _options == null || _options.Length == 0) {
 				return;
 			}
 
@@ -48,6 +50,8 @@ namespace ChaosIV.Twitch
 		}
 
 		public int EndPoll() {
+			_pollActive = false;
+
 			if (_votes.Count == 0) {
 				return -1;
 			}
@@ -80,10 +84,10 @@ namespace ChaosIV.Twitch
 		}
 
 		public string[] CurrentOptions {
-				get { return _options; }
-			}
+			get { return _options; }
+		}
 
-			public int[] CurrentVoteCounts {
+		public int[] CurrentVoteCounts {
 			get {
 				if (_options == null) {
 					return new int[0];

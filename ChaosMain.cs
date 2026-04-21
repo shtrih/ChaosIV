@@ -160,6 +160,7 @@ namespace ChaosIV
 		}
 
 		public void ChaosLoop(object s, EventArgs e) {
+			ChaosState.Heartbeat++;
 			_chatClient?.ProcessPendingMessages();
 
 			Function.Call("SET_MAX_WANTED_LEVEL", 6);

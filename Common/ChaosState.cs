@@ -19,5 +19,7 @@ namespace ChaosIV
 		public static readonly AnimationSet HoodAnimation = new AnimationSet("amb@dance_maleidl_a");
 
 		public static Timer EffectTimer;
+
+		public static volatile int Heartbeat;
 	}
 }
